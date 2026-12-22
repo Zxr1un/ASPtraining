@@ -7,14 +7,14 @@ Content-Type: application/json
 
 {
     "Name": "Белая Пустыня",
-    "Description": "Нет описания",
+    "Description": "Какой-то роман",
     "AuthorName": "Захар Пьяццолла",
     "GenreId" : 2
 }
 
 ###
 
-PUT http://localhost:5271/books/1
+PUT http://localhost:5271/books/5
 Content-Type: application/json
 
 {

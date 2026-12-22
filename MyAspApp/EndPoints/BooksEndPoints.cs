@@ -1,14 +1,17 @@
 using System;
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore;
 using MyAspApp.Api.Data;
 using MyAspApp.Api.Dtos;
 using MyAspApp.Api.Entities;
+using MyAspApp.Mapping;
 namespace MyAspApp.Api.EndPoints;
 
 public static class BooksEndPoints
 {
     const string GetBooksEndpointName = "GetBooks";
 
-    private static List<BookDto> books = [
+    static List<BookSummaryDto> books = [
         new(
             1,
             "Project Hail Mary",
@@ -28,54 +31,45 @@ public static class BooksEndPoints
     public static WebApplication MapBooksEndpoints(this WebApplication app)
     {
         RouteGroupBuilder bookGroup = app.MapGroup("books").WithParameterValidation();
-        bookGroup.MapGet("/", () => books);
+        //GET /Books/
+        bookGroup.MapGet("/", (BookStoreContext dbContext) => 
+            dbContext.Books
+            .Include(book => book.Genre)
+            .Select(book => book.ToBookSummaryDto())
+            .AsNoTracking()
+            );
 
-        bookGroup.MapGet("/{id}", (int id) =>
+        //GET /Books/{id}
+        bookGroup.MapGet("/{id}", (int id, BookStoreContext dbContext) =>
         {
-            BookDto? book = books.Find(book => book.Id == id);
+            Book? book = dbContext.Books.Find(id);
+
             if(book is null) return Results.NotFound();
-            return Results.Ok(book);
+            return Results.Ok(book.ToBookDetailDto());
         }).WithName(GetBooksEndpointName);
 
         bookGroup.MapPost("/", (PostBookDto newBook, BookStoreContext dbContext) =>
         {
-            Book newBookItem = new(){
-                Name = newBook.Name,
-                Genre = dbContext.Genres.Find(newBook.GenreId),
-                GenereId = newBook.GenreId,
-                AuthorName = newBook.AuthorName
-            };
-            dbContext.Books.Add(newBookItem);
+            Book book = newBook.ToEntity();
+            book.Genre = dbContext.Genres.Find(newBook.GenreId);
+            dbContext.Books.Add(book);
             dbContext.SaveChanges();
-            BookDto bookDto = new(
-                newBookItem.Id,
-                newBookItem.Name,
-                newBookItem.Description,
-                newBookItem.Genre!.Name,
-                newBookItem.AuthorName
-            );
-            return Results.CreatedAtRoute(GetBooksEndpointName, new {id = newBookItem.Id}, bookDto);
+            return Results.CreatedAtRoute(GetBooksEndpointName, new {id = book.Id}, book.ToBookDetailDto());
         });
 
-        bookGroup.MapPut("/{id}", (int id, PutBookDto UpdatedBook) =>
+        bookGroup.MapPut("/{id}", (int id, PutBookDto UpdatedBook, BookStoreContext dbContext) =>
         {
-            int index = books.FindIndex(game => game.Id == id);
-            if(index == -1) return Results.NotFound();
-            books[index] = new BookDto(
-                id,
-                UpdatedBook.Name,
-                UpdatedBook.Description,
-                UpdatedBook.Genre,
-                UpdatedBook.AuthorName
-            );
-
+            Book? existingBook = dbContext.Books.Find(id);
+            if(existingBook is null) return Results.NotFound();
+            
+            dbContext.Entry(existingBook).CurrentValues.SetValues(UpdatedBook.ToEntity(id));
+            dbContext.SaveChanges();
             return Results.NoContent();
         }).WithParameterValidation();
 
-        bookGroup.MapDelete("/{id}", (int id) =>
+        bookGroup.MapDelete("/{id}", (int id, BookStoreContext dbContext) =>
         {
-            int deleted = books.RemoveAll(book => book.Id == id);
-            if(deleted == 0) return Results.NotFound();
+            dbContext.Books.Where(book => book.Id == id).ExecuteDelete();
             return Results.NoContent();
         });
 
