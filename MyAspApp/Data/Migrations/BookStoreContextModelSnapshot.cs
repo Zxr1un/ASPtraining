@@ -33,6 +33,9 @@ namespace MyAspApp.Data.Migrations
                     b.Property<string>("AuthorName")
                         .HasColumnType("text");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
                     b.Property<int>("GenereId")
                         .HasColumnType("integer");
 

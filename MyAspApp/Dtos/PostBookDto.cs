@@ -6,5 +6,5 @@ public record class PostBookDto(
 
     [Required][StringLength(50)]string Name,
     string Description,
-    string Genre,
+    int GenreId,
     string AuthorName);

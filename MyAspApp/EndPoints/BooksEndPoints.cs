@@ -1,5 +1,7 @@
 using System;
+using MyAspApp.Api.Data;
 using MyAspApp.Api.Dtos;
+using MyAspApp.Api.Entities;
 namespace MyAspApp.Api.EndPoints;
 
 public static class BooksEndPoints
@@ -35,12 +37,25 @@ public static class BooksEndPoints
             return Results.Ok(book);
         }).WithName(GetBooksEndpointName);
 
-        bookGroup.MapPost("/", (PostBookDto newBook) =>
+        bookGroup.MapPost("/", (PostBookDto newBook, BookStoreContext dbContext) =>
         {
-            BookDto newBookItem = new(books.Count + 1, newBook.Name, newBook.Description, newBook.Genre, newBook.AuthorName);
-            books.Add(newBookItem);
-            return Results.AcceptedAtRoute(GetBooksEndpointName, new {id = newBookItem.Id}, newBookItem);
-        }).WithParameterValidation();
+            Book newBookItem = new(){
+                Name = newBook.Name,
+                Genre = dbContext.Genres.Find(newBook.GenreId),
+                GenereId = newBook.GenreId,
+                AuthorName = newBook.AuthorName
+            };
+            dbContext.Books.Add(newBookItem);
+            dbContext.SaveChanges();
+            BookDto bookDto = new(
+                newBookItem.Id,
+                newBookItem.Name,
+                newBookItem.Description,
+                newBookItem.Genre!.Name,
+                newBookItem.AuthorName
+            );
+            return Results.CreatedAtRoute(GetBooksEndpointName, new {id = newBookItem.Id}, bookDto);
+        });
 
         bookGroup.MapPut("/{id}", (int id, PutBookDto UpdatedBook) =>
         {
