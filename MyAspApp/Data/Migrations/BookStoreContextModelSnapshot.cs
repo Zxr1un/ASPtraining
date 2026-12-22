@@ -64,6 +64,33 @@ namespace MyAspApp.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Genres");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Fiction"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Science Fiction"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Fairy Tail"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Detective"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Horror"
+                        });
                 });
 
             modelBuilder.Entity("MyAspApp.Api.Entities.Book", b =>

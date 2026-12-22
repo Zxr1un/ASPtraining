@@ -15,6 +15,6 @@ var app = builder.Build();
 //app.MapBooksEndpoints();
 BooksEndPoints.MapBooksEndpoints(app);
 
-
+app.MigrateDb();
 
 app.Run();
